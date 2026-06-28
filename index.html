@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Velha da Cecília</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background-color: #E6E6FA; /* Lilás */
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        h1 {
+            color: #DAA520; /* Dourado escuro para dar contraste */
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #4169E1; /* Azul */
+            font-weight: bold;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 5px;
+            background-color: #DAA520; /* Dourado nas bordas */
+            padding: 5px;
+            border-radius: 10px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+
+        .cell {
+            background-color: #FFFFFF; /* Branco */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .cell:hover {
+            background-color: #f0f0f0;
+        }
+
+        .player-x {
+            color: #4169E1; /* Azul */
+        }
+
+        .player-o {
+            color: #DAA520; /* Dourado */
+        }
+
+        /* Classe para a peça que vai sumir na próxima rodada */
+        .fading {
+            opacity: 0.3;
+            transform: scale(0.8);
+        }
+
+        button {
+            margin-top: 30px;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            background-color: #4169E1; /* Azul */
+            color: #FFFFFF; /* Branco */
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #27408B; /* Azul mais escuro */
+        }
+
+        .winner-text {
+            color: #DAA520;
+            font-size: 2rem;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>✨ Jogo da Velha Infinito da Cecília ✨</h1>
+    <div class="status" id="status">Vez do jogador: X</div>
+
+    <div class="board" id="board">
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+
+    <button onclick="resetGame()">Reiniciar Jogo</button>
+
+    <script>
+        const cells = document.querySelectorAll('.cell');
+        const statusText = document.getElementById('status');
+        
+        let currentPlayer = 'X';
+        let gameActive = true;
+        
+        // No jogo infinito, guardamos a ordem das jogadas de cada um
+        let movesX = [];
+        let movesO = [];
+
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Linhas
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Colunas
+            [0, 4, 8], [2, 4, 6]             // Diagonais
+        ];
+
+        function handleCellClick(e) {
+            const cell = e.target;
+            const index = parseInt(cell.getAttribute('data-index'));
+
+            // Se a célula não estiver vazia ou o jogo acabou, não faz nada
+            if (cell.textContent !== '' || !gameActive) return;
+
+            // Lógica para o Jogador X
+            if (currentPlayer === 'X') {
+                movesX.push(index);
+                // Se passou de 3 peças, remove a mais antiga
+                if (movesX.length > 3) {
+                    const removeIndex = movesX.shift();
+                    cells[removeIndex].textContent = '';
+                    cells[removeIndex].className = 'cell';
+                }
+                updateBoard();
+                if (checkWin(movesX)) {
+                    endGame("Jogador Azul (X) Venceu!");
+                    return;
+                }
+                currentPlayer = 'O';
+            } 
+            // Lógica para o Jogador O
+            else {
+                movesO.push(index);
+                // Se passou de 3 peças, remove a mais antiga
+                if (movesO.length > 3) {
+                    const removeIndex = movesO.shift();
+                    cells[removeIndex].textContent = '';
+                    cells[removeIndex].className = 'cell';
+                }
+                updateBoard();
+                if (checkWin(movesO)) {
+                    endGame("Jogador Dourado (O) Venceu!");
+                    return;
+                }
+                currentPlayer = 'X';
+            }
+
+            statusText.textContent = `Vez do jogador: ${currentPlayer}`;
+            updateFadingEffects();
+        }
+
+        function updateBoard() {
+            // Limpa as classes antes de reatribuir
+            cells.forEach(c => c.className = 'cell');
+            
+            movesX.forEach(index => {
+                cells[index].textContent = 'X';
+                cells[index].classList.add('player-x');
+            });
+
+            movesO.forEach(index => {
+                cells[index].textContent = 'O';
+                cells[index].classList.add('player-o');
+            });
+        }
+
+        function updateFadingEffects() {
+            // A peça mais antiga de cada jogador fica "piscando" (fading) se ele já tiver 3 peças
+            if (movesX.length === 3 && currentPlayer === 'X') {
+                cells[movesX[0]].classList.add('fading');
+            }
+            if (movesO.length === 3 && currentPlayer === 'O') {
+                cells[movesO[0]].classList.add('fading');
+            }
+        }
+
+        function checkWin(playerMoves) {
+            return winningConditions.some(condition => {
+                return condition.every(index => playerMoves.includes(index));
+            });
+        }
+
+        function endGame(message) {
+            gameActive = false;
+            statusText.innerHTML = `<span class="winner-text">🎉 ${message} 🎉</span>`;
+            // Remove os efeitos de transparência para mostrar o tabuleiro final
+            cells.forEach(c => c.classList.remove('fading'));
+        }
+
+        function resetGame() {
+            currentPlayer = 'X';
+            gameActive = true;
+            movesX = [];
+            movesO = [];
+            statusText.textContent = `Vez do jogador: ${currentPlayer}`;
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.className = 'cell';
+            });
+        }
+
+        cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+    </script>
+</body>
+</html>
